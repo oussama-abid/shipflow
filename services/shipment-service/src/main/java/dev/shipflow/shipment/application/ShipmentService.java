@@ -2,6 +2,8 @@ package dev.shipflow.shipment.application;
 
 import dev.shipflow.shipment.domain.Shipment;
 import dev.shipflow.shipment.domain.ShipmentStatus;
+import dev.shipflow.shipment.messaging.ShipmentEventPublisher;
+import dev.shipflow.shipment.messaging.ShipmentStatusChanged;
 import dev.shipflow.shipment.persistence.ShipmentRepository;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Page;
@@ -13,9 +15,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class ShipmentService {
 
     private final ShipmentRepository repository;
+    private final ShipmentEventPublisher eventPublisher;
 
-    public ShipmentService(ShipmentRepository repository) {
+    public ShipmentService(ShipmentRepository repository, ShipmentEventPublisher eventPublisher) {
         this.repository = repository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -45,7 +49,10 @@ public class ShipmentService {
                 "Shipment " + trackingNumber + " was modified: expected version "
                     + expectedVersion + " but current version is " + shipment.getVersion());
         }
+        ShipmentStatus oldStatus = shipment.getStatus();
         shipment.changeStatus(next);
-        return repository.saveAndFlush(shipment);
+        Shipment saved = repository.saveAndFlush(shipment);
+        eventPublisher.publish(ShipmentStatusChanged.of(trackingNumber, oldStatus, next, null));
+        return saved;
     }
 }
