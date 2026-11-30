@@ -1,7 +1,7 @@
 package dev.shipflow.shipment.messaging;
 
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.json.JsonMapper;
 
 import static dev.shipflow.shipment.messaging.RabbitConfig.EXCHANGE;
 
@@ -10,13 +10,22 @@ public class ShipmentEventPublisher {
 
     public static final String STATUS_CHANGED_ROUTING_KEY = "shipment.status.changed";
 
-    private final RabbitTemplate rabbitTemplate;
+    private final OutboxRepository outboxRepository;
+    private final JsonMapper jsonMapper;
 
-    public ShipmentEventPublisher(RabbitTemplate rabbitTemplate) {
-        this.rabbitTemplate = rabbitTemplate;
+    public ShipmentEventPublisher(OutboxRepository outboxRepository, JsonMapper jsonMapper) {
+        this.outboxRepository = outboxRepository;
+        this.jsonMapper = jsonMapper;
     }
 
     public void publish(ShipmentStatusChanged event) {
-        rabbitTemplate.convertAndSend(EXCHANGE, STATUS_CHANGED_ROUTING_KEY, event);
+        outboxRepository.save(new OutboxEvent(
+            event.eventId(),
+            "ShipmentStatusChanged",
+            EXCHANGE,
+            STATUS_CHANGED_ROUTING_KEY,
+            jsonMapper.writeValueAsString(event),
+            event.occurredAt()
+        ));
     }
 }

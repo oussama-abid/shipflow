@@ -17,11 +17,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.ParameterizedTypeReference;
+import tools.jackson.databind.json.JsonMapper;
 
+import java.time.Duration;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.awaitility.Awaitility.await;
 
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
@@ -38,6 +41,12 @@ class ShipmentEventIT {
 
     @Autowired
     private TopicExchange shipflowEventsExchange;
+
+    @Autowired
+    private OutboxRepository outboxRepository;
+
+    @Autowired
+    private JsonMapper jsonMapper;
 
     private String queueName;
 
@@ -83,5 +92,36 @@ class ShipmentEventIT {
             .isInstanceOf(InvalidStatusTransitionException.class);
 
         assertThat(rabbitTemplate.receive(queueName, 1000)).isNull();
+    }
+
+    @Test
+    void rejectedChangeWritesNothingToOutbox() {
+        Shipment shipment = shipmentService.createShipment("Alice", "Bob", "Hauptstr. 1, Bremen");
+        long outboxRowsBefore = outboxRepository.count();
+
+        assertThatThrownBy(() -> shipmentService.changeStatus(
+            shipment.getTrackingNumber(), ShipmentStatus.DELIVERED, shipment.getVersion()))
+            .isInstanceOf(InvalidStatusTransitionException.class);
+
+        assertThat(outboxRepository.count()).isEqualTo(outboxRowsBefore);
+    }
+
+    @Test
+    void relayPublishesEventsLeftInOutbox() {
+        ShipmentStatusChanged event = ShipmentStatusChanged.of(
+            "SF-LEFTOVER", ShipmentStatus.CREATED, ShipmentStatus.PICKED_UP, null);
+        outboxRepository.save(new OutboxEvent(
+            event.eventId(), "ShipmentStatusChanged", RabbitConfig.EXCHANGE,
+            ShipmentEventPublisher.STATUS_CHANGED_ROUTING_KEY,
+            jsonMapper.writeValueAsString(event), event.occurredAt()));
+
+        ShipmentStatusChanged received = rabbitTemplate.receiveAndConvert(
+            queueName, 5000, new ParameterizedTypeReference<>() {
+            });
+
+        assertThat(received).isNotNull();
+        assertThat(received.eventId()).isEqualTo(event.eventId());
+        await().atMost(Duration.ofSeconds(5)).untilAsserted(() ->
+            assertThat(outboxRepository.findById(event.eventId()).orElseThrow().isPublished()).isTrue());
     }
 }
