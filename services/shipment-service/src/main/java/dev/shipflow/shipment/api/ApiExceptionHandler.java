@@ -33,4 +33,11 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         problem.setTitle("Version conflict");
         return problem;
     }
+
+    @ExceptionHandler(UnsupportedSortException.class)
+    public ProblemDetail handleUnsupportedSort(UnsupportedSortException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+        problem.setTitle("Unsupported sort field");
+        return problem;
+    }
 }

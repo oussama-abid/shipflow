@@ -126,4 +126,13 @@ class ShipmentControllerTest {
         assertThat(result).hasStatus(HttpStatus.CONFLICT);
         assertThat(result).bodyJson().extractingPath("$.title").isEqualTo("Version conflict");
     }
+
+    @Test
+    void returns400ForUnsupportedSortField() {
+        var result = mvc.get().uri("/shipments?sort=version");
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(result).bodyJson().extractingPath("$.title").isEqualTo("Unsupported sort field");
+        then(shipmentService).shouldHaveNoInteractions();
+    }
 }
