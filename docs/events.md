@@ -21,7 +21,7 @@ Consumers declare their own queues and bind them to this exchange with a routing
 | Content type | `application/json` |
 | Current version | 1 |
 
-Published after a shipment's status has been changed and saved through `POST /shipments/{trackingNumber}/status`. A rejected change (invalid transition, version conflict, unknown shipment) does not publish an event.
+Written to the outbox in the same transaction as the status change, and published to RabbitMQ by the outbox relay, usually within a second. A rejected change (invalid transition, version conflict, unknown shipment) does not produce an event.
 
 ### Fields
 
@@ -56,6 +56,7 @@ Possible status values: `CREATED`, `PICKED_UP`, `IN_TRANSIT`, `OUT_FOR_DELIVERY`
 - Read the payload as JSON based on the fields above. Do not rely on the `__TypeId__` header, which contains a Java class name of the producer.
 - Ignore fields you do not know. New optional fields can be added without a new version.
 - Handle duplicates: the same `eventId` can be delivered more than once.
+- The AMQP message_id property equals eventId.
 
 ## Versioning
 
