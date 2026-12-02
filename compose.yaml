@@ -1,16 +1,32 @@
 services:
-  postgres:
+  shipment-db:
     image: postgres:18
     environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${SHIPMENT_DB_USER}
+      POSTGRES_PASSWORD: ${SHIPMENT_DB_PASSWORD}
+      POSTGRES_DB: ${SHIPMENT_DB_NAME}
     ports:
       - "5432:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql
+      - shipment_db_data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -U ${SHIPMENT_DB_USER} -d ${SHIPMENT_DB_NAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  tracking-db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: ${TRACKING_DB_USER}
+      POSTGRES_PASSWORD: ${TRACKING_DB_PASSWORD}
+      POSTGRES_DB: ${TRACKING_DB_NAME}
+    ports:
+      - "5433:5432"
+    volumes:
+      - tracking_db_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${TRACKING_DB_USER} -d ${TRACKING_DB_NAME}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -23,34 +39,49 @@ services:
     ports:
       - "5672:5672"
       - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
     healthcheck:
-      test: [ "CMD", "rabbitmq-diagnostics", "-q", "ping" ]
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 5s
       timeout: 5s
       retries: 10
-    volumes:
-      - rabbitmq_data:/var/lib/rabbitmq
 
   shipment-service:
     build: ./services/shipment-service
     ports:
       - "8080:8080"
     environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
-      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
-      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://shipment-db:5432/${SHIPMENT_DB_NAME}
+      SPRING_DATASOURCE_USERNAME: ${SHIPMENT_DB_USER}
+      SPRING_DATASOURCE_PASSWORD: ${SHIPMENT_DB_PASSWORD}
       SPRING_RABBITMQ_HOST: rabbitmq
       SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USER}
       SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
     depends_on:
-      postgres:
+      shipment-db:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
 
-
-
+  tracking-service:
+    build: ./services/tracking-service
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://tracking-db:5432/${TRACKING_DB_NAME}
+      SPRING_DATASOURCE_USERNAME: ${TRACKING_DB_USER}
+      SPRING_DATASOURCE_PASSWORD: ${TRACKING_DB_PASSWORD}
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USER}
+      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+    depends_on:
+      tracking-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
 
 volumes:
-  postgres_data:
+  shipment_db_data:
+  tracking_db_data:
   rabbitmq_data:
