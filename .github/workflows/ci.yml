@@ -10,12 +10,17 @@ permissions:
   contents: read
 
 jobs:
-  shipment-service:
+  build:
+    name: ${{ matrix.service }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [shipment-service, tracking-service]
     defaults:
       run:
-        working-directory: services/shipment-service
+        working-directory: services/${{ matrix.service }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -23,5 +28,5 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
-      - name: Build and test
-        run: ./mvnw -B verify
+          cache-dependency-path: services/${{ matrix.service }}/pom.xml
+      - run: ./mvnw -B verify
