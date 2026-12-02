@@ -3,6 +3,7 @@ package dev.shipflow.tracking;
 import dev.shipflow.tracking.domain.TimelineEntry;
 import dev.shipflow.tracking.messaging.RabbitConfig;
 import dev.shipflow.tracking.messaging.ShipmentStatusChanged;
+import dev.shipflow.tracking.persistence.ProcessedEventRepository;
 import dev.shipflow.tracking.persistence.TimelineEntryRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -26,7 +27,11 @@ class TimelineIT {
     private RabbitTemplate rabbitTemplate;
 
     @Autowired
-    private TimelineEntryRepository repository;
+    private TimelineEntryRepository timelineEntryRepository;
+
+    @Autowired
+    private ProcessedEventRepository processedEventRepository;
+
 
     @Test
     void statusChangedEventIsStoredInTimeline() {
@@ -36,7 +41,7 @@ class TimelineIT {
         publish(event);
 
         await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
-            List<TimelineEntry> entries = repository.findByTrackingNumberOrderByOccurredAtAsc(trackingNumber);
+            List<TimelineEntry> entries = timelineEntryRepository.findByTrackingNumberOrderByOccurredAtAsc(trackingNumber);
             assertThat(entries).hasSize(1);
             TimelineEntry entry = entries.getFirst();
             assertThat(entry.getEventId()).isEqualTo(event.eventId());
@@ -53,9 +58,22 @@ class TimelineIT {
         publish(event(trackingNumber, "CREATED", "PICKED_UP", Instant.parse("2026-12-01T10:00:00Z")));
 
         await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
-            assertThat(repository.findByTrackingNumberOrderByOccurredAtAsc(trackingNumber))
+            assertThat(timelineEntryRepository.findByTrackingNumberOrderByOccurredAtAsc(trackingNumber))
                 .extracting(TimelineEntry::getNewStatus)
                 .containsExactly("PICKED_UP", "IN_TRANSIT"));
+    }
+    @Test
+    void sameEventDeliveredTwiceIsStoredOnlyOnce() {
+        String trackingNumber = "SF-IT000003";
+        ShipmentStatusChanged event = event(trackingNumber, "CREATED", "PICKED_UP", Instant.parse("2026-12-01T10:00:00Z"));
+
+        publish(event);
+        publish(event);
+
+        await().during(Duration.ofSeconds(2)).atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
+            assertThat(timelineEntryRepository.findByTrackingNumberOrderByOccurredAtAsc(trackingNumber)).hasSize(1);
+            assertThat(processedEventRepository.existsById(event.eventId())).isTrue();
+        });
     }
 
     private void publish(ShipmentStatusChanged event) {
