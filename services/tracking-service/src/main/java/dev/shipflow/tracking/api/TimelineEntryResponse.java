@@ -9,7 +9,7 @@ public record TimelineEntryResponse(
     String newStatus,
     Instant occurredAt
 ) {
-    public static TimelineEntryResponse from(TimelineEntry timelineEntry){
+    public static TimelineEntryResponse from(TimelineEntry timelineEntry) {
         return new TimelineEntryResponse(
             timelineEntry.getOldStatus(),
             timelineEntry.getNewStatus(),

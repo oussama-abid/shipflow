@@ -8,4 +8,5 @@ import java.util.UUID;
 
 public interface TimelineEntryRepository extends JpaRepository<TimelineEntry, UUID> {
 
-    List<TimelineEntry> findByTrackingNumberOrderByOccurredAtAsc(String trackingNumber);}
+    List<TimelineEntry> findByTrackingNumberOrderByOccurredAtAsc(String trackingNumber);
+}

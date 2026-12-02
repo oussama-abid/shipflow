@@ -15,17 +15,14 @@ public class TrackingController {
 
     private final TimelineService timelineService;
 
-    public TrackingController(TimelineService timelineServiceService) {
-        this.timelineService = timelineServiceService;
+    public TrackingController(TimelineService timelineService) {
+        this.timelineService = timelineService;
     }
 
 
     @GetMapping("/{trackingNumber}")
     public TrackingResponse getTimeline(@PathVariable String trackingNumber) {
-        List<TimelineEntryResponse> timeline = timelineService.getTimeline(trackingNumber)
-            .stream()
-            .map(TimelineEntryResponse::from)
-            .toList();
+        List<TimelineEntryResponse> timeline = timelineService.getTimeline(trackingNumber).stream().map(TimelineEntryResponse::from).toList();
         return new TrackingResponse(trackingNumber, timeline);
     }
 

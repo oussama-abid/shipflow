@@ -12,11 +12,11 @@ import java.util.UUID;
 public class TimelineEntry {
 
     @Id
-    private UUID eventId ;
+    private UUID eventId;
     private String trackingNumber;
     private String oldStatus;
-    private String newStatus ;
-    private Instant occurredAt ;
+    private String newStatus;
+    private Instant occurredAt;
 
 
     protected TimelineEntry() {

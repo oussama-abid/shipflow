@@ -9,9 +9,10 @@ public class ShipmentStatusChangedListener {
 
     private final TimelineService timelineService;
 
-    public ShipmentStatusChangedListener(TimelineService timelineService, TimelineService timelineService1) {
-        this.timelineService = timelineService1;
+    public ShipmentStatusChangedListener(TimelineService timelineService) {
+        this.timelineService = timelineService;
     }
+
     @RabbitListener(queues = RabbitConfig.QUEUE_NAME)
     public void onStatusChanged(ShipmentStatusChanged event) {
         timelineService.record(event);
