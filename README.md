@@ -4,7 +4,7 @@
 
 Event-driven logistics backend built with Spring Boot, PostgreSQL and RabbitMQ. Shipments move through a strict status lifecycle, and every status change is published as an event that other services consume.
 
-The project is planned in four sprints with GitHub issues. The shipment service, reliable event publishing and the tracking service with idempotent event handling are done; a notification service and a live dashboard come next.
+The project is planned in four sprints with GitHub issues. The shipment service, reliable event publishing, the tracking service and the notification service with idempotent event handling are done; correlation IDs and a live dashboard come next.
 
 ## Architecture
 
@@ -18,18 +18,28 @@ flowchart LR
         relay[Outbox relay] -->|reads unpublished events| db
     end
     relay -->|publisher confirms| exchange{{RabbitMQ<br/>shipflow.events}}
-    exchange --> queue[[tracking queue]]
+    exchange --> tqueue[[tracking queue]]
+    exchange --> nqueue[[notification queue]]
     subgraph tracking-service
-        queue --> listener[Listener] --> timeline[(tracking-db<br/>timeline + processed events)]
+        tqueue --> tlistener[Listener] --> timeline[(tracking-db<br/>timeline + processed events)]
         trackingApi[REST API] --> timeline
     end
+    subgraph notification-service
+        nqueue --> nlistener[Listener] --> notifications[(notification-db<br/>notifications + processed events)]
+        notificationApi[REST API] --> notifications
+    end
     client -->|REST| trackingApi
-    exchange -.->|planned| notification[notification-service]
+    client -->|REST| notificationApi
 ```
 
 A status change and its `ShipmentStatusChanged` event are saved in the same database transaction. A relay then publishes unpublished events to RabbitMQ and marks them only after the broker confirms them. A saved change can therefore never lose its event, and RabbitMQ being down does not block the API. See [ADR 0001](docs/adr/0001-transactional-outbox.md).
 
-The tracking service has its own queue and its own database. It stores every status change as a timeline entry, so it can answer tracking requests without calling the shipment service. Because events are delivered at least once, it records every processed event ID in the same transaction as the timeline entry and skips events it has already handled. See [ADR 0002](docs/adr/0002-idempotent-consumers.md).
+Each event fans out to two independent consumers. Each has its own queue and its own database, so one service being down does not affect the other:
+
+- The **tracking service** stores every status change as a timeline entry, so it can answer tracking requests without calling the shipment service.
+- The **notification service** creates a customer notification for picked up, out for delivery and delivered. Notifications are stored instead of being sent as real emails.
+
+Because events are delivered at least once, both consumers record every processed event ID in the same transaction as their effect and skip events they have already handled. See [ADR 0002](docs/adr/0002-idempotent-consumers.md).
 
 ## Shipment lifecycle
 
@@ -59,10 +69,12 @@ Any other transition is rejected with `409 Conflict`.
 - **Optimistic locking:** clients send the version they last saw, so concurrent updates fail with `409` instead of overwriting each other
 - **Events:** a versioned JSON contract published to the topic exchange `shipflow.events`, documented in [docs/events.md](docs/events.md)
 - **Transactional outbox:** events are written in the same transaction as the change and published by a relay that uses publisher confirms and `FOR UPDATE SKIP LOCKED`, so it is safe to run on several instances
-- **Tracking service:** consumes status events from its own queue and stores a timeline per shipment in its own database (database per service)
+- **Fan-out:** one event reaches the tracking and notification services through separate queues; each service has its own database (database per service)
+- **Tracking service:** stores a timeline per shipment
+- **Notification service:** creates customer notifications for relevant statuses and ignores the others
 - **Idempotent consumers:** every processed event ID is stored in the same transaction as its effect, so redelivered events are skipped
-- **Tests:** unit tests, `@WebMvcTest` tests for the API and its error handling, and integration tests against real PostgreSQL and RabbitMQ with Testcontainers in both services, including duplicate delivery
-- **Delivery:** multi-stage Dockerfiles with a non-root user, Docker Compose for the whole system, and GitHub Actions for both services on every pull request
+- **Tests:** unit tests, `@WebMvcTest` tests for the API and its error handling, and integration tests against real PostgreSQL and RabbitMQ with Testcontainers in every service, including duplicate delivery
+- **Delivery:** multi-stage Dockerfiles with a non-root user, Docker Compose for the whole system, and GitHub Actions for all services on every pull request
 
 ## API
 
@@ -102,6 +114,25 @@ Example response:
 }
 ```
 
+### notification-service (port 8082)
+
+| Method | Path | Result |
+|---|---|---|
+| `GET` | `/notifications?trackingNumber=` | `200` with the notifications, or an empty list |
+
+Example response:
+
+```json
+[
+  {
+    "trackingNumber": "SF-7K2M9QX4",
+    "status": "PICKED_UP",
+    "message": "Your shipment SF-7K2M9QX4 has been picked up.",
+    "sentAt": "2026-12-02T10:00:01Z"
+  }
+]
+```
+
 The full documentation is available in Swagger UI while the services run.
 
 ## Run locally
@@ -117,8 +148,8 @@ docker compose up --build
 |---|---|
 | Shipment Swagger UI | http://localhost:8080/swagger-ui.html |
 | Tracking Swagger UI | http://localhost:8081/swagger-ui.html |
-| Shipment health | http://localhost:8080/actuator/health |
-| Tracking health | http://localhost:8081/actuator/health |
+| Notification Swagger UI | http://localhost:8082/swagger-ui.html |
+| Health | http://localhost:8080/actuator/health (8081, 8082 for the other services) |
 | RabbitMQ management | http://localhost:15672 (credentials from `.env`) |
 
 ## Tests
@@ -126,14 +157,12 @@ docker compose up --build
 Requirements: Java 25 and a running Docker daemon for Testcontainers.
 
 ```bash
-cd services/shipment-service
-./mvnw verify
-
-cd ../tracking-service
-./mvnw verify
+cd services/shipment-service && ./mvnw verify
+cd ../tracking-service && ./mvnw verify
+cd ../notification-service && ./mvnw verify
 ```
 
-`verify` runs the unit and web tests with Surefire and the `*IT` integration tests with Failsafe. CI runs both services in parallel.
+`verify` runs the unit and web tests with Surefire and the `*IT` integration tests with Failsafe. CI runs all services in parallel.
 
 ## Project structure
 
@@ -145,11 +174,17 @@ services/
 │   ├── persistence/   Spring Data repository
 │   ├── api/           REST controller, request and response records, error handling
 │   └── messaging/     event contract, outbox, relay, RabbitMQ configuration
-└── tracking-service/src/main/java/dev/shipflow/tracking
-    ├── domain/        TimelineEntry
-    ├── application/   TimelineService: record events once, read the timeline
+├── tracking-service/src/main/java/dev/shipflow/tracking
+│   ├── domain/        TimelineEntry
+│   ├── application/   TimelineService: record events once, read the timeline
+│   ├── persistence/   Spring Data repositories
+│   ├── api/           REST controller, response records, error handling
+│   └── messaging/     event record, processed events, queue and binding, listener
+└── notification-service/src/main/java/dev/shipflow/notification
+    ├── domain/        Notification, messages per status
+    ├── application/   NotificationService: handle events once, read notifications
     ├── persistence/   Spring Data repositories
-    ├── api/           REST controller, response records, error handling
+    ├── api/           REST controller, response record
     └── messaging/     event record, processed events, queue and binding, listener
 ```
 
@@ -171,7 +206,7 @@ The shipment domain package has no Spring or database dependencies, so the busin
 - [x] Transactional outbox
 - [x] tracking-service with a shipment timeline
 - [x] Idempotent consumers
-- [ ] notification-service
+- [x] notification-service
 - [ ] Correlation IDs across HTTP and RabbitMQ
 
 **Sprint 3, live board**

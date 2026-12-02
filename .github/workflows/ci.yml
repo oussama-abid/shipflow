@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [shipment-service, tracking-service]
+        service: [shipment-service,tracking-service,notification-service]
     defaults:
       run:
         working-directory: services/${{ matrix.service }}
