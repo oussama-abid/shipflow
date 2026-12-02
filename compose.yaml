@@ -100,9 +100,9 @@ services:
   notification-service:
     build: ./services/notification-service
     ports:
-      - "8082:8081"
+      - "8082:8082"
     environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://notification-db:5433/${NOTIFICATION_DB_NAME}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://notification-db:5432/${NOTIFICATION_DB_NAME}
       SPRING_DATASOURCE_USERNAME: ${NOTIFICATION_DB_USER}
       SPRING_DATASOURCE_PASSWORD: ${NOTIFICATION_DB_PASSWORD}
       SPRING_RABBITMQ_HOST: rabbitmq
