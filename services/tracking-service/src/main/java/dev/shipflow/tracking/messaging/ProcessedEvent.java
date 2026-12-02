@@ -31,7 +31,7 @@ public class ProcessedEvent {
         return eventId;
     }
 
-    public Instant getprocessedAt() {
+    public Instant getProcessedAt() {
         return processedAt;
     }
 }

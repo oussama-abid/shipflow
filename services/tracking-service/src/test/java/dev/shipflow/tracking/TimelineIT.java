@@ -28,7 +28,9 @@ class TimelineIT {
 
     @Autowired
     private TimelineEntryRepository timelineEntryRepository;
-    private  ProcessedEventRepository processedEventRepository;
+
+    @Autowired
+    private ProcessedEventRepository processedEventRepository;
 
 
     @Test

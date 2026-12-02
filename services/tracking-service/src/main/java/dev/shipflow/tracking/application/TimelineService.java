@@ -38,7 +38,7 @@ public class TimelineService {
         return true;
     }
 
-    private Boolean isAlreadyProcessed(ShipmentStatusChanged event) {
+    private boolean isAlreadyProcessed(ShipmentStatusChanged event) {
         return processedEventRepository.existsById(event.eventId());
 
     }
