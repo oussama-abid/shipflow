@@ -46,7 +46,7 @@ public class TimelineStream {
                 .id(String.valueOf(recorded.sequence()))
                 .name("timeline")
                 .data(recorded));
-        } catch (IOException e) {
+        } catch (IOException | IllegalStateException e) {
             emitters.remove(emitter);
         }
     }
