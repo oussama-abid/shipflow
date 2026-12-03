@@ -6,6 +6,8 @@ import dev.shipflow.notification.messaging.ProcessedEvent;
 import dev.shipflow.notification.messaging.ShipmentStatusChanged;
 import dev.shipflow.notification.persistence.NotificationRepository;
 import dev.shipflow.notification.persistence.ProcessedEventRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,6 +22,8 @@ import static org.springframework.data.util.ClassUtils.ifPresent;
 public class NotificationService {
     private final NotificationRepository notificationRepository;
     private final ProcessedEventRepository processedEventRepository;
+    private static final Logger log = LoggerFactory.getLogger(NotificationService.class);
+
 
     public NotificationService(NotificationRepository notificationRepository, ProcessedEventRepository processedEventRepository) {
         this.notificationRepository = notificationRepository;
@@ -41,6 +45,7 @@ public class NotificationService {
                 text,
                 now)));
         processedEventRepository.save(new ProcessedEvent(event.eventId(), now));
+        log.info("Notification created for {}", event.trackingNumber());
         return true;
     }
 

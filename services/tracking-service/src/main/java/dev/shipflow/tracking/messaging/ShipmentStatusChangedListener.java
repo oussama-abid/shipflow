@@ -1,6 +1,7 @@
 package dev.shipflow.tracking.messaging;
 
 import dev.shipflow.tracking.application.TimelineService;
+import org.slf4j.MDC;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
@@ -15,7 +16,14 @@ public class ShipmentStatusChangedListener {
 
     @RabbitListener(queues = RabbitConfig.QUEUE_NAME)
     public void onStatusChanged(ShipmentStatusChanged event) {
-        timelineService.record(event);
+        if (event.correlationId() != null) {
+            MDC.put("correlationId", event.correlationId());
+        }
+        try {
+            timelineService.record(event);
+        } finally {
+            MDC.remove("correlationId");
+        }
     }
 
 }

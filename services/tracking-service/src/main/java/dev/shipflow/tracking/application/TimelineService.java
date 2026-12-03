@@ -5,6 +5,8 @@ import dev.shipflow.tracking.messaging.ProcessedEvent;
 import dev.shipflow.tracking.messaging.ShipmentStatusChanged;
 import dev.shipflow.tracking.persistence.ProcessedEventRepository;
 import dev.shipflow.tracking.persistence.TimelineEntryRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,7 +17,7 @@ import java.util.List;
 public class TimelineService {
     private final TimelineEntryRepository timelineEntryRepository;
     private final ProcessedEventRepository processedEventRepository;
-
+    private static final Logger log = LoggerFactory.getLogger(TimelineService.class);
 
     public TimelineService(TimelineEntryRepository timelineEntryRepository, ProcessedEventRepository processedEventRepository) {
         this.timelineEntryRepository = timelineEntryRepository;
@@ -35,6 +37,7 @@ public class TimelineService {
             event.occurredAt());
         timelineEntryRepository.save(entry);
         processedEventRepository.save(new ProcessedEvent(event.eventId(), Instant.now()));
+        log.info("Timeline entry saved for {}", event.trackingNumber());
         return true;
     }
 
