@@ -2,6 +2,7 @@ package dev.shipflow.tracking.domain;
 
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.Generated;
 
 import java.time.Instant;
 import java.util.Objects;
@@ -18,6 +19,9 @@ public class TimelineEntry {
     private String newStatus;
     private Instant occurredAt;
 
+    @Column(insertable = false, updatable = false)
+    @Generated
+    private Long sequence;
 
     protected TimelineEntry() {
     }
@@ -48,5 +52,9 @@ public class TimelineEntry {
 
     public Instant getOccurredAt() {
         return occurredAt;
+    }
+
+    public Long getSequence() {
+        return sequence;
     }
 }

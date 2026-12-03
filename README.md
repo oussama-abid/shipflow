@@ -4,7 +4,7 @@
 
 Event-driven logistics backend built with Spring Boot, PostgreSQL and RabbitMQ. Shipments move through a strict status lifecycle, and every status change is published as an event that other services consume.
 
-The project is planned in four sprints with GitHub issues. The shipment service, reliable event publishing, the tracking service and the notification service with idempotent event handling are done; a live dashboard come next.
+The project is planned in four sprints with GitHub issues. The shipment service, reliable event publishing, the tracking service, the notification service with idempotent event handling and a live event stream are done; an API gateway and a live dashboard come next.
 
 ## Architecture
 
@@ -71,6 +71,7 @@ Any other transition is rejected with `409 Conflict`.
 - **Transactional outbox:** events are written in the same transaction as the change and published by a relay that uses publisher confirms and `FOR UPDATE SKIP LOCKED`, so it is safe to run on several instances
 - **Fan-out:** one event reaches the tracking and notification services through separate queues; each service has its own database (database per service)
 - **Tracking service:** stores a timeline per shipment
+- **Live stream:** tracking-service pushes every new timeline entry to connected clients with Server-Sent Events, only after the database commit; heartbeats keep idle connections open, and `Last-Event-ID` lets a reconnecting client catch up
 - **Notification service:** creates customer notifications for relevant statuses and ignores the others
 - **Idempotent consumers:** every processed event ID is stored in the same transaction as its effect, so redelivered events are skipped
 - **Correlation IDs:** every HTTP request gets an `X-Correlation-Id` that travels through the outbox and RabbitMQ to all consumers; all services write JSON logs that include it, so one request can be followed across the system
@@ -102,6 +103,7 @@ Content-Type: application/json
 | Method | Path | Result |
 |---|---|---|
 | `GET` | `/tracking/{trackingNumber}` | `200` with the timeline, or `404` if no status change is known |
+| `GET` | `/events/stream` | Server-Sent Events: every new timeline entry as a `timeline` event; send `Last-Event-ID` to receive entries missed while disconnected |
 
 Example response:
 
@@ -212,7 +214,9 @@ The shipment domain package has no Spring or database dependencies, so the busin
 - [ ] Correlation IDs across HTTP and RabbitMQ
 
 **Sprint 3, live board**
-- [ ] Server-Sent Events and an Angular dashboard
+- [x] Live event stream with Server-Sent Events
+- [ ] API gateway
+- [ ] Angular dashboard
 
 **Sprint 4, failure handling and delivery**
 - [ ] Retries with a dead-letter queue, end-to-end tests, image publishing
