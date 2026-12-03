@@ -13,9 +13,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
-
-import static org.springframework.data.util.ClassUtils.ifPresent;
 
 
 @Service
@@ -47,6 +44,7 @@ public class NotificationService {
                     now));
                 log.info("Notification created for {} with status {}", event.trackingNumber(), event.newStatus());
             });
+        processedEventRepository.save(new ProcessedEvent(event.eventId(), now));
         return true;
     }
 

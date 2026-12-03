@@ -1,6 +1,6 @@
 package dev.shipflow.shipment.application;
 
-import dev.shipflow.shipment.api.CorrelationIdFilter;
+import dev.shipflow.shipment.CorrelationId;
 import dev.shipflow.shipment.domain.Shipment;
 import dev.shipflow.shipment.domain.ShipmentStatus;
 import dev.shipflow.shipment.messaging.ShipmentEventPublisher;
@@ -57,7 +57,7 @@ public class ShipmentService {
         ShipmentStatus oldStatus = shipment.getStatus();
         shipment.changeStatus(next);
         Shipment saved = repository.saveAndFlush(shipment);
-        eventPublisher.publish(ShipmentStatusChanged.of(trackingNumber, oldStatus, next, MDC.get(CorrelationIdFilter.MDC_KEY)));
+        eventPublisher.publish(ShipmentStatusChanged.of(trackingNumber, oldStatus, next, MDC.get(CorrelationId.MDC_KEY)));
         log.info("Status of {} changed from {} to {}", trackingNumber, oldStatus, next);
         return saved;
     }

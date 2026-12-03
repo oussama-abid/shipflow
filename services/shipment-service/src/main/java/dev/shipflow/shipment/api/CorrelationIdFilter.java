@@ -1,5 +1,6 @@
 package dev.shipflow.shipment.api;
 
+import dev.shipflow.shipment.CorrelationId;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -14,22 +15,19 @@ import java.util.UUID;
 @Component
 public class CorrelationIdFilter extends OncePerRequestFilter {
 
-    public static final String HEADER = "X-Correlation-Id";
-    public static final String MDC_KEY = "correlationId";
-
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
         throws ServletException, IOException {
-        String correlationId = request.getHeader(HEADER);
-        if (correlationId == null || correlationId.isBlank()) {
+        String correlationId = request.getHeader(CorrelationId.HEADER);
+        if (!CorrelationId.isValid(correlationId)) {
             correlationId = UUID.randomUUID().toString();
         }
-        MDC.put(MDC_KEY, correlationId);
-        response.setHeader(HEADER, correlationId);
+        MDC.put(CorrelationId.MDC_KEY, correlationId);
+        response.setHeader(CorrelationId.HEADER, correlationId);
         try {
             filterChain.doFilter(request, response);
         } finally {
-            MDC.remove(MDC_KEY);
+            MDC.remove(CorrelationId.MDC_KEY);
         }
     }
 }

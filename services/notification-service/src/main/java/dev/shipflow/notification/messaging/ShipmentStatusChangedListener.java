@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 public class ShipmentStatusChangedListener {
 
     private final NotificationService notificationService;
+    private static final String MDC_KEY = "correlationId";
 
     public ShipmentStatusChangedListener(NotificationService notificationService) {
         this.notificationService = notificationService;
@@ -17,12 +18,12 @@ public class ShipmentStatusChangedListener {
     @RabbitListener(queues = RabbitConfig.QUEUE_NAME)
     public void onStatusChanged(ShipmentStatusChanged event) {
         if (event.correlationId() != null) {
-            MDC.put("correlationId", event.correlationId());
+            MDC.put(MDC_KEY, event.correlationId());
         }
         try {
             notificationService.handle(event);
         } finally {
-            MDC.remove("correlationId");
+            MDC.remove(MDC_KEY);
         }
     }
 
