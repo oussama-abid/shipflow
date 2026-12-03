@@ -1,0 +1,16 @@
+.badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 12px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.created, .cancelled { background: #eceff3; color: #4a5563; }
+.picked_up, .in_transit { background: #e3ecfb; color: #1d4fa8; }
+.out_for_delivery { background: #fdf1dc; color: #8a5a00; }
+.delivered { background: #e2f4e8; color: #1e6b3a; }
+.delivery_failed { background: #fbe4e2; color: #a12a1f; }
+.returned { background: #efe6fa; color: #5b3a92; }
+.cancelled { text-decoration: line-through; }
