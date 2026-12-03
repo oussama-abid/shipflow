@@ -114,6 +114,19 @@ services:
       rabbitmq:
         condition: service_healthy
 
+  api-gateway:
+    build: ./services/api-gateway
+    ports:
+      - "8000:8000"
+    environment:
+      SHIPMENT_SERVICE_URL: http://shipment-service:8080
+      TRACKING_SERVICE_URL: http://tracking-service:8081
+      NOTIFICATION_SERVICE_URL: http://notification-service:8082
+    depends_on:
+      - shipment-service
+      - tracking-service
+      - notification-service
+
 volumes:
   shipment_db_data:
   tracking_db_data:
