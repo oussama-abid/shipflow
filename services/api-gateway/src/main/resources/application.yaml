@@ -1,0 +1,37 @@
+#file: noinspection SpringBootApplicationYaml
+server:
+  port: 8000
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          globalcors:
+            cors-configurations:
+              '[/**]':
+                allowed-origins: "http://localhost:4200"
+                allowed-methods: GET, POST, PUT, DELETE, OPTIONS
+                allowed-headers: "*"
+                exposed-headers: X-Correlation-Id
+          routes:
+            - id: shipment-service
+              uri: ${SHIPMENT_SERVICE_URL:http://localhost:8080}
+              predicates:
+                - Path=/api/shipments/**
+              filters:
+                - StripPrefix=1
+            - id: tracking-service
+              uri: ${TRACKING_SERVICE_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/tracking/**,/api/events/**
+              filters:
+                - StripPrefix=1
+            - id: notification-service
+              uri: ${NOTIFICATION_SERVICE_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/notifications/**
+              filters:
+                - StripPrefix=1
