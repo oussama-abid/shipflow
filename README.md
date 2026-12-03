@@ -4,7 +4,7 @@
 
 Event-driven logistics backend built with Spring Boot, PostgreSQL and RabbitMQ. Shipments move through a strict status lifecycle, and every status change is published as an event that other services consume.
 
-The project is planned in four sprints with GitHub issues. The shipment service, reliable event publishing, the tracking service and the notification service with idempotent event handling are done; correlation IDs and a live dashboard come next.
+The project is planned in four sprints with GitHub issues. The shipment service, reliable event publishing, the tracking service and the notification service with idempotent event handling are done; a live dashboard come next.
 
 ## Architecture
 
@@ -73,6 +73,7 @@ Any other transition is rejected with `409 Conflict`.
 - **Tracking service:** stores a timeline per shipment
 - **Notification service:** creates customer notifications for relevant statuses and ignores the others
 - **Idempotent consumers:** every processed event ID is stored in the same transaction as its effect, so redelivered events are skipped
+- **Correlation IDs:** every HTTP request gets an `X-Correlation-Id` that travels through the outbox and RabbitMQ to all consumers; all services write JSON logs that include it, so one request can be followed across the system
 - **Tests:** unit tests, `@WebMvcTest` tests for the API and its error handling, and integration tests against real PostgreSQL and RabbitMQ with Testcontainers in every service, including duplicate delivery
 - **Delivery:** multi-stage Dockerfiles with a non-root user, Docker Compose for the whole system, and GitHub Actions for all services on every pull request
 
@@ -201,11 +202,12 @@ The shipment domain package has no Spring or database dependencies, so the busin
 **Sprint 1, domain and foundation** (done)
 - [x] State machine, persistence with optimistic locking, REST API, Docker Compose, CI
 
-**Sprint 2, events done right**
+**Sprint 2, events done right** (done)
 - [x] RabbitMQ and the `ShipmentStatusChanged` event
 - [x] Transactional outbox
 - [x] tracking-service with a shipment timeline
 - [x] Idempotent consumers
+- [x] Correlation IDs across HTTP and RabbitMQ
 - [x] notification-service
 - [ ] Correlation IDs across HTTP and RabbitMQ
 

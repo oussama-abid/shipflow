@@ -32,6 +32,7 @@ public class OutboxRelay {
                 .withBody(event.getPayload().getBytes(StandardCharsets.UTF_8))
                 .setContentType(MessageProperties.CONTENT_TYPE_JSON)
                 .setMessageId(event.getEventId().toString())
+                .setCorrelationId(event.getCorrelationId())
                 .build();
             rabbitTemplate.invoke(operations -> {
                 operations.send(event.getExchange(), event.getRoutingKey(), message);

@@ -1,5 +1,6 @@
 package dev.shipflow.shipment.api;
 
+import dev.shipflow.shipment.CorrelationId;
 import dev.shipflow.shipment.application.ShipmentNotFoundException;
 import dev.shipflow.shipment.application.ShipmentService;
 import dev.shipflow.shipment.domain.InvalidStatusTransitionException;
@@ -134,5 +135,41 @@ class ShipmentControllerTest {
         assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(result).bodyJson().extractingPath("$.title").isEqualTo("Unsupported sort field");
         then(shipmentService).shouldHaveNoInteractions();
+    }
+
+    @Test
+    void generatesCorrelationIdWhenHeaderIsMissing() {
+        given(shipmentService.getShipment(shipment.getTrackingNumber())).willReturn(shipment);
+
+        var result = mvc.get().uri("/shipments/{trackingNumber}", shipment.getTrackingNumber());
+
+        assertThat(result).hasStatus(HttpStatus.OK);
+        assertThat(result).headers().containsHeader(CorrelationId.HEADER);
+    }
+
+    @Test
+    void returnsGivenCorrelationId() {
+        given(shipmentService.getShipment(shipment.getTrackingNumber())).willReturn(shipment);
+
+        var result = mvc.get().uri("/shipments/{trackingNumber}", shipment.getTrackingNumber())
+            .header(CorrelationId.HEADER, "test-correlation-id");
+
+        assertThat(result).hasStatus(HttpStatus.OK);
+        assertThat(result).headers().hasValue(CorrelationId.HEADER, "test-correlation-id");
+    }
+
+    @Test
+    void replacesInvalidCorrelationId() {
+        given(shipmentService.getShipment(shipment.getTrackingNumber())).willReturn(shipment);
+        String tooLong = "a".repeat(101);
+
+        var result = mvc.get().uri("/shipments/{trackingNumber}", shipment.getTrackingNumber())
+            .header(CorrelationId.HEADER, tooLong)
+            .exchange();
+
+        assertThat(result).hasStatus(HttpStatus.OK);
+        assertThat(result.getResponse().getHeader(CorrelationId.HEADER))
+            .isNotNull()
+            .isNotEqualTo(tooLong);
     }
 }

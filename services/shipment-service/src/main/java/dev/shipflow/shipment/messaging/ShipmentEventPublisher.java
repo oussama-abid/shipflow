@@ -24,6 +24,7 @@ public class ShipmentEventPublisher {
             "ShipmentStatusChanged",
             EXCHANGE,
             STATUS_CHANGED_ROUTING_KEY,
+            event.correlationId(),
             jsonMapper.writeValueAsString(event),
             event.occurredAt()
         ));

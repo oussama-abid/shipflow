@@ -21,20 +21,26 @@ public class OutboxEvent {
     private String routingKey;
     @JdbcTypeCode(SqlTypes.JSON)
     private String payload;
+    private String correlationId;
     private Instant createdAt;
     private Instant publishedAt;
 
     protected OutboxEvent() {
     }
 
-    public OutboxEvent(UUID eventId, String eventType, String exchange, String routingKey,
+    public OutboxEvent(UUID eventId, String eventType, String exchange, String routingKey, String correlationId,
                        String payload, Instant createdAt) {
         this.eventId = Objects.requireNonNull(eventId, "eventId must not be null");
         this.eventType = Objects.requireNonNull(eventType, "eventType must not be null");
         this.exchange = Objects.requireNonNull(exchange, "exchange must not be null");
         this.routingKey = Objects.requireNonNull(routingKey, "routingKey must not be null");
+        this.correlationId = correlationId;
         this.payload = Objects.requireNonNull(payload, "payload must not be null");
         this.createdAt = Objects.requireNonNull(createdAt, "createdAt must not be null");
+    }
+
+    public String getCorrelationId() {
+        return correlationId;
     }
 
     public void markPublished(Instant publishedAt) {
