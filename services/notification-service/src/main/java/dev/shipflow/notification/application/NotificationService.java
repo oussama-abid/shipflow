@@ -38,14 +38,15 @@ public class NotificationService {
         }
         Instant now = Instant.now();
         NotificationMessages.forStatus(event.newStatus(), event.trackingNumber())
-            .ifPresent(text -> notificationRepository.save(new Notification(
-                event.eventId(),
-                event.trackingNumber(),
-                event.newStatus(),
-                text,
-                now)));
-        processedEventRepository.save(new ProcessedEvent(event.eventId(), now));
-        log.info("Notification created for {}", event.trackingNumber());
+            .ifPresent(text -> {
+                notificationRepository.save(new Notification(
+                    event.eventId(),
+                    event.trackingNumber(),
+                    event.newStatus(),
+                    text,
+                    now));
+                log.info("Notification created for {} with status {}", event.trackingNumber(), event.newStatus());
+            });
         return true;
     }
 

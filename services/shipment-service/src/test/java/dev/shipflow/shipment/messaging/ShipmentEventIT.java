@@ -113,6 +113,7 @@ class ShipmentEventIT {
         outboxRepository.save(new OutboxEvent(
             event.eventId(), "ShipmentStatusChanged", RabbitConfig.EXCHANGE,
             ShipmentEventPublisher.STATUS_CHANGED_ROUTING_KEY,
+            null,
             jsonMapper.writeValueAsString(event), event.occurredAt()));
 
         ShipmentStatusChanged received = rabbitTemplate.receiveAndConvert(

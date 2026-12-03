@@ -135,4 +135,25 @@ class ShipmentControllerTest {
         assertThat(result).bodyJson().extractingPath("$.title").isEqualTo("Unsupported sort field");
         then(shipmentService).shouldHaveNoInteractions();
     }
+
+    @Test
+    void generatesCorrelationIdWhenHeaderIsMissing() {
+        given(shipmentService.getShipment(shipment.getTrackingNumber())).willReturn(shipment);
+
+        var result = mvc.get().uri("/shipments/{trackingNumber}", shipment.getTrackingNumber());
+
+        assertThat(result).hasStatus(HttpStatus.OK);
+        assertThat(result).headers().containsHeader(CorrelationIdFilter.HEADER);
+    }
+
+    @Test
+    void returnsGivenCorrelationId() {
+        given(shipmentService.getShipment(shipment.getTrackingNumber())).willReturn(shipment);
+
+        var result = mvc.get().uri("/shipments/{trackingNumber}", shipment.getTrackingNumber())
+            .header(CorrelationIdFilter.HEADER, "test-correlation-id");
+
+        assertThat(result).hasStatus(HttpStatus.OK);
+        assertThat(result).headers().hasValue(CorrelationIdFilter.HEADER, "test-correlation-id");
+    }
 }
