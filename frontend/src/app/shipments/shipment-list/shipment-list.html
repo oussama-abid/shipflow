@@ -20,7 +20,8 @@
 } @else if (shipments.value(); as result) {
   <table mat-table [dataSource]="result.content">
     <ng-container matColumnDef="trackingNumber">
-<td mat-cell *matCellDef="let s" class="mono">{{ s.trackingNumber }}</td>      <td mat-cell *matCellDef="let s">{{ s.trackingNumber }}</td>
+      <th mat-header-cell *matHeaderCellDef>Tracking number</th>
+      <td mat-cell *matCellDef="let s" class="mono">{{ s.trackingNumber }}</td>
     </ng-container>
     <ng-container matColumnDef="sender">
       <th mat-header-cell *matHeaderCellDef>Sender</th>
@@ -32,7 +33,7 @@
     </ng-container>
     <ng-container matColumnDef="status">
       <th mat-header-cell *matHeaderCellDef>Status</th>
-      <td mat-cell *matCellDef="let s">{{ s.status }}</td>
+      <td mat-cell *matCellDef="let s"><app-status-badge [status]="s.status" /></td>
     </ng-container>
     <ng-container matColumnDef="createdAt">
       <th mat-header-cell *matHeaderCellDef>Created</th>
