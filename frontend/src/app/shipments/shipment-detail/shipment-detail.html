@@ -58,7 +58,7 @@
           <app-status-badge [status]="'CREATED'" />
           <span>{{ s.createdAt | date: 'short' }}</span>
         </li>
-        @for (entry of timeline.value()?.timeline ?? []; track $index) {
+        @for (entry of timelineEntries(); track $index) {
           <li>
             <app-status-badge [status]="entry.newStatus" />
             <span>{{ entry.occurredAt | date: 'short' }}</span>

@@ -27,6 +27,9 @@ export class ShipmentDetail {
 
   timeline = this.trackingApi.timeline(this.trackingNumber);
   noTimeline = computed(() => isNotFound(this.timeline.error()));
+  timelineEntries = computed(() =>
+    this.timeline.hasValue() ? this.timeline.value().timeline : [],
+  );
 
   notifications = this.notificationApi.forShipment(this.trackingNumber);
 

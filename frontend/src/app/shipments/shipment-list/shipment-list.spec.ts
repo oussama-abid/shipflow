@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
+import { provideRouter } from '@angular/router';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ShipmentList } from './shipment-list';
 import { Page, Shipment } from '../shipment.model';
@@ -19,6 +20,7 @@ describe('ShipmentList', () => {
         createdAt: '2026-12-01T10:00:00Z',
         updatedAt: '2026-12-01T10:00:00Z',
         version: 1,
+        nextStatuses: ['OUT_FOR_DELIVERY'],
       },
     ],
     page: { size: 10, number: 0, totalElements: 1, totalPages: 1 },
@@ -27,7 +29,7 @@ describe('ShipmentList', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ShipmentList],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ShipmentList);
