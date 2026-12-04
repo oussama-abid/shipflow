@@ -51,18 +51,35 @@ class ShipmentControllerTest {
         assertThat(result).headers().containsHeader(HttpHeaders.LOCATION);
         assertThat(result).bodyJson().extractingPath("$.trackingNumber").isEqualTo(shipment.getTrackingNumber());
     }
-
     @Test
     void rejectsCreateRequestWithBlankSender() {
         var result = mvc.post().uri("/shipments")
             .contentType(MediaType.APPLICATION_JSON)
             .content("""
-                {"sender": "", "recipient": "Bob", "destinationAddress": "Hauptstr. 1, Bremen"}
-                """);
+            {"sender": "", "recipient": "Bob", "destinationAddress": "Hauptstr. 1, Bremen"}
+            """);
 
         assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(result).bodyJson().extractingPath("$.title").isEqualTo("Validation failed");
+        assertThat(result).bodyJson().hasPath("$.errors.sender");
+        assertThat(result).bodyJson().doesNotHavePath("$.errors.recipient");
         then(shipmentService).shouldHaveNoInteractions();
     }
+
+    @Test
+    void reportsEveryInvalidField() {
+        var result = mvc.post().uri("/shipments")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+            {"sender": "", "recipient": "", "destinationAddress": ""}
+            """);
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(result).bodyJson().hasPath("$.errors.sender");
+        assertThat(result).bodyJson().hasPath("$.errors.recipient");
+        assertThat(result).bodyJson().hasPath("$.errors.destinationAddress");
+    }
+
 
     @Test
     void returnsShipmentByTrackingNumber() {
@@ -172,4 +189,6 @@ class ShipmentControllerTest {
             .isNotNull()
             .isNotEqualTo(tooLong);
     }
+
+
 }
