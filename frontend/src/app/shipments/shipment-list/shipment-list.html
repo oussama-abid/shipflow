@@ -1,4 +1,7 @@
-<h1>Shipments</h1>
+<div class="page-header">
+  <h1>Shipments</h1>
+  <button mat-flat-button (click)="openCreate()">+ New shipment</button>
+</div>
 
 <mat-form-field>
   <mat-label>Status</mat-label>
@@ -10,9 +13,9 @@
   </mat-select>
 </mat-form-field>
 
-@if (shipments.isLoading()) {
+@if (shipments.isLoading() && !shipments.hasValue()) {
   <mat-spinner diameter="40" />
-} @else if (shipments.error()) {
+}  @else if (shipments.error()) {
   <p>Shipments could not be loaded.</p>
   <button mat-button (click)="shipments.reload()">Try again</button>
 } @else if (shipments.value()?.content?.length === 0) {

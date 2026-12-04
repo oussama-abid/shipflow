@@ -10,6 +10,11 @@ import { ShipmentApi } from '../shipment-api';
 import { SHIPMENT_STATUSES, ShipmentStatus } from '../shipment.model';
 import { StatusBadge } from '../../shared/status-badge/status-badge';
 
+import { MatDialog } from '@angular/material/dialog';
+import { ShipmentForm } from '../shipment-form/shipment-form';
+
+
+
 @Component({
   selector: 'app-shipment-list',
   imports: [
@@ -30,6 +35,19 @@ export class ShipmentList {
 
   readonly statuses = SHIPMENT_STATUSES;
   readonly columns = ['trackingNumber', 'sender', 'recipient', 'status', 'createdAt'];
+
+  private dialog = inject(MatDialog);
+
+openCreate() {
+    this.dialog
+    .open(ShipmentForm, { width: '480px' })
+    .afterClosed()
+    .subscribe((created) => {
+      if (created) {
+        this.shipments.reload();
+      }
+    });
+}
 
   status = signal<ShipmentStatus | null>(null);
   page = signal(0);
