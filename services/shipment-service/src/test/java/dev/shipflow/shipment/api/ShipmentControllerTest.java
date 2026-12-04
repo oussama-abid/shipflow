@@ -89,6 +89,8 @@ class ShipmentControllerTest {
 
         assertThat(result).hasStatus(HttpStatus.OK);
         assertThat(result).bodyJson().extractingPath("$.status").isEqualTo("CREATED");
+        assertThat(result).bodyJson().extractingPath("$.nextStatuses").asArray()
+            .containsExactly("PICKED_UP", "CANCELLED");
     }
 
     @Test

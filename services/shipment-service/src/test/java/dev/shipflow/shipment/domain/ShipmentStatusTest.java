@@ -1,5 +1,6 @@
 package dev.shipflow.shipment.domain;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -51,5 +52,14 @@ class ShipmentStatusTest {
     @EnumSource(value = ShipmentStatus.class, names = {"DELIVERED", "RETURNED", "CANCELLED"}, mode = EnumSource.Mode.EXCLUDE)
     void activeStatusesAreNotFinal(ShipmentStatus status) {
         assertThat(status.isFinal()).isFalse();
+    }
+
+    @Test
+    void listsAllowedNextStatuses() {
+        assertThat(ShipmentStatus.CREATED.nextStatuses())
+            .containsExactly(ShipmentStatus.PICKED_UP, ShipmentStatus.CANCELLED);
+        assertThat(ShipmentStatus.DELIVERY_FAILED.nextStatuses())
+            .containsExactly(ShipmentStatus.OUT_FOR_DELIVERY, ShipmentStatus.RETURNED);
+        assertThat(ShipmentStatus.DELIVERED.nextStatuses()).isEmpty();
     }
 }

@@ -1,5 +1,7 @@
 package dev.shipflow.shipment.domain;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 
 public enum ShipmentStatus {
@@ -25,5 +27,15 @@ public enum ShipmentStatus {
             }
         }
         return true;
+    }
+
+    public List<ShipmentStatus> nextStatuses() {
+        List<ShipmentStatus> next = new ArrayList<>();
+        for (ShipmentStatus target : values()) {
+            if (canTransitionTo(target)) {
+                next.add(target);
+            }
+        }
+        return next;
     }
 }
