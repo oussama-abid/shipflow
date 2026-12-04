@@ -1,0 +1,56 @@
+<div class="page-header">
+  <h1>Shipments</h1>
+  <button mat-flat-button (click)="openCreate()">+ New shipment</button>
+</div>
+
+<mat-form-field>
+  <mat-label>Status</mat-label>
+  <mat-select [value]="status()" (selectionChange)="changeStatus($event.value)">
+    <mat-option [value]="null">All</mat-option>
+    @for (s of statuses; track s) {
+      <mat-option [value]="s">{{ s }}</mat-option>
+    }
+  </mat-select>
+</mat-form-field>
+
+@if (shipments.isLoading() && !shipments.hasValue()) {
+  <mat-spinner diameter="40" />
+} @else if (shipments.error()) {
+  <p>Shipments could not be loaded.</p>
+  <button mat-button (click)="shipments.reload()">Try again</button>
+} @else if (shipments.value()?.content?.length === 0) {
+  <p>No shipments found.</p>
+} @else if (shipments.value(); as result) {
+  <table mat-table [dataSource]="result.content">
+    <ng-container matColumnDef="trackingNumber">
+      <th mat-header-cell *matHeaderCellDef>Tracking number</th>
+      <td mat-cell *matCellDef="let s" class="mono">{{ s.trackingNumber }}</td>
+    </ng-container>
+    <ng-container matColumnDef="sender">
+      <th mat-header-cell *matHeaderCellDef>Sender</th>
+      <td mat-cell *matCellDef="let s">{{ s.sender }}</td>
+    </ng-container>
+    <ng-container matColumnDef="recipient">
+      <th mat-header-cell *matHeaderCellDef>Recipient</th>
+      <td mat-cell *matCellDef="let s">{{ s.recipient }}</td>
+    </ng-container>
+    <ng-container matColumnDef="status">
+      <th mat-header-cell *matHeaderCellDef>Status</th>
+      <td mat-cell *matCellDef="let s"><app-status-badge [status]="s.status" /></td>
+    </ng-container>
+    <ng-container matColumnDef="createdAt">
+      <th mat-header-cell *matHeaderCellDef>Created</th>
+      <td mat-cell *matCellDef="let s">{{ s.createdAt | date: 'short' }}</td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="columns"></tr>
+    <tr mat-row *matRowDef="let row; columns: columns"></tr>
+  </table>
+
+  <mat-paginator
+    [length]="result.page.totalElements"
+    [pageSize]="10"
+    [pageIndex]="page()"
+    (page)="changePage($event)"
+  />
+}

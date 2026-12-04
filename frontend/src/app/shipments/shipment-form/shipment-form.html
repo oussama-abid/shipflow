@@ -1,0 +1,50 @@
+<h2 mat-dialog-title>New shipment</h2>
+
+<mat-dialog-content>
+  <form [formGroup]="form" class="form">
+    <mat-form-field>
+      <mat-label>Sender</mat-label>
+      <input matInput formControlName="sender" />
+      @if (form.controls.sender.hasError('required')) {
+        <mat-error>Sender is required</mat-error>
+      } @else if (form.controls.sender.hasError('maxlength')) {
+        <mat-error>Max. 255 characters</mat-error>
+      } @else if (form.controls.sender.hasError('server')) {
+        <mat-error>{{ form.controls.sender.getError('server') }}</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Recipient</mat-label>
+      <input matInput formControlName="recipient" />
+      @if (form.controls.recipient.hasError('required')) {
+        <mat-error>Recipient is required</mat-error>
+      } @else if (form.controls.recipient.hasError('maxlength')) {
+        <mat-error>Max. 255 characters</mat-error>
+      } @else if (form.controls.recipient.hasError('server')) {
+        <mat-error>{{ form.controls.recipient.getError('server') }}</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Destination address</mat-label>
+      <textarea matInput formControlName="destinationAddress" rows="3"></textarea>
+      @if (form.controls.destinationAddress.hasError('required')) {
+        <mat-error>Destination address is required</mat-error>
+      } @else if (form.controls.destinationAddress.hasError('maxlength')) {
+        <mat-error>Max. 500 characters</mat-error>
+      } @else if (form.controls.destinationAddress.hasError('server')) {
+        <mat-error>{{ form.controls.destinationAddress.getError('server') }}</mat-error>
+      }
+    </mat-form-field>
+  </form>
+
+  @if (error()) {
+    <p class="form-error">{{ error() }}</p>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close>Cancel</button>
+  <button mat-flat-button (click)="submit()" [disabled]="saving()">Create</button>
+</mat-dialog-actions>
