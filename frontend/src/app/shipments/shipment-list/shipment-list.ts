@@ -12,6 +12,7 @@ import { StatusBadge } from '../../shared/status-badge/status-badge';
 
 import { MatDialog } from '@angular/material/dialog';
 import { ShipmentForm } from '../shipment-form/shipment-form';
+import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-shipment-list',
@@ -24,6 +25,7 @@ import { ShipmentForm } from '../shipment-form/shipment-form';
     MatProgressSpinnerModule,
     MatButtonModule,
     StatusBadge,
+    RouterLink,
   ],
   templateUrl: './shipment-list.html',
   styleUrl: './shipment-list.scss',

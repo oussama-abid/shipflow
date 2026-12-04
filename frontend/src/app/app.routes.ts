@@ -7,4 +7,9 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./shipments/shipment-list/shipment-list').then((m) => m.ShipmentList),
   },
+  {
+    path: 'shipments/:trackingNumber',
+    loadComponent: () =>
+      import('./shipments/shipment-detail/shipment-detail').then((m) => m.ShipmentDetail),
+  },
 ];

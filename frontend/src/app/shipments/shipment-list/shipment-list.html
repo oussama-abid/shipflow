@@ -44,7 +44,12 @@
     </ng-container>
 
     <tr mat-header-row *matHeaderRowDef="columns"></tr>
-    <tr mat-row *matRowDef="let row; columns: columns"></tr>
+    <tr
+      mat-row
+      *matRowDef="let row; columns: columns"
+      [routerLink]="['/shipments', row.trackingNumber]"
+      class="clickable"
+    ></tr>
   </table>
 
   <mat-paginator
