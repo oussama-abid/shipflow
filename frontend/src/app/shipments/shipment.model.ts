@@ -19,6 +19,7 @@ export interface Shipment {
   status: ShipmentStatus;
   createdAt: string;
   updatedAt: string;
+  nextStatuses: ShipmentStatus[];
   version: number;
 }
 
@@ -31,4 +32,9 @@ export interface CreateShipmentRequest {
 export interface Page<T> {
   content: T[];
   page: { size: number; number: number; totalElements: number; totalPages: number };
+}
+
+export function statusLabel(status: ShipmentStatus): string {
+  const text = status.replaceAll('_', ' ').toLowerCase();
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }

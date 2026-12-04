@@ -26,4 +26,14 @@ export class ShipmentApi {
   create(request: CreateShipmentRequest) {
     return this.http.post<Shipment>(this.baseUrl, request);
   }
+
+  get(trackingNumber: Signal<string>) {
+    return httpResource<Shipment>(() => `${this.baseUrl}/${trackingNumber()}`);
+  }
+  changeStatus(trackingNumber: string, status: ShipmentStatus, expectedVersion: number) {
+    return this.http.post<Shipment>(`${this.baseUrl}/${trackingNumber}/status`, {
+      status,
+      expectedVersion,
+    });
+  }
 }

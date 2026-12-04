@@ -1,0 +1,93 @@
+<a routerLink="/shipments">← Shipments</a>
+
+@if (shipment.isLoading() && !shipment.hasValue()) {
+  <mat-spinner diameter="40" />
+} @else if (shipment.error()) {
+  @if (notFound()) {
+    <p>Shipment {{ trackingNumber() }} was not found.</p>
+  } @else {
+    <p>The shipment could not be loaded.</p>
+    <button mat-button (click)="shipment.reload()">Try again</button>
+  }
+} @else if (shipment.value(); as s) {
+  <div class="header">
+    <h1 class="mono">{{ s.trackingNumber }}</h1>
+    <app-status-badge [status]="s.status" />
+  </div>
+
+  <dl class="details">
+    <dt>Sender</dt>
+    <dd>{{ s.sender }}</dd>
+    <dt>Recipient</dt>
+    <dd>{{ s.recipient }}</dd>
+    <dt>Destination</dt>
+    <dd>{{ s.destinationAddress }}</dd>
+    <dt>Created</dt>
+    <dd>{{ s.createdAt | date: 'short' }}</dd>
+    <dt>Last update</dt>
+    <dd>{{ s.updatedAt | date: 'short' }}</dd>
+  </dl>
+
+  @if (s.nextStatuses.length > 0) {
+    <div class="actions">
+      @for (next of s.nextStatuses; track next) {
+        <button mat-stroked-button [disabled]="changing()" (click)="changeStatus(s, next)">
+          {{ statusLabel(next) }}
+        </button>
+      }
+    </div>
+  }
+
+  @if (message()) {
+    <p class="message">{{ message() }}</p>
+  }
+
+  <section>
+    <div class="section-header">
+      <h2>Timeline</h2>
+      <button mat-button (click)="timeline.reload()">Refresh</button>
+    </div>
+
+    @if (timeline.isLoading() && !timeline.hasValue()) {
+      <mat-spinner diameter="32" />
+    } @else if (timeline.error() && !noTimeline()) {
+      <p>The timeline could not be loaded.</p>
+    } @else {
+      <ol class="timeline">
+        <li>
+          <app-status-badge [status]="'CREATED'" />
+          <span>{{ s.createdAt | date: 'short' }}</span>
+        </li>
+        @for (entry of timeline.value()?.timeline ?? []; track $index) {
+          <li>
+            <app-status-badge [status]="entry.newStatus" />
+            <span>{{ entry.occurredAt | date: 'short' }}</span>
+          </li>
+        }
+      </ol>
+    }
+  </section>
+  <section>
+    <div class="section-header">
+      <h2>Notifications</h2>
+      <button mat-button (click)="notifications.reload()">Refresh</button>
+    </div>
+
+    @if (notifications.isLoading() && !notifications.hasValue()) {
+      <mat-spinner diameter="32" />
+    } @else if (notifications.error()) {
+      <p>Notifications could not be loaded.</p>
+    } @else if (notifications.value()?.length === 0) {
+      <p class="empty">No notifications sent yet.</p>
+    } @else {
+      <ul class="notifications">
+        @for (n of notifications.value(); track $index) {
+          <li>
+            <span>{{ n.message }}</span>
+            <span class="time">{{ n.sentAt | date: 'short' }}</span>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+}
