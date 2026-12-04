@@ -13,8 +13,6 @@ import { StatusBadge } from '../../shared/status-badge/status-badge';
 import { MatDialog } from '@angular/material/dialog';
 import { ShipmentForm } from '../shipment-form/shipment-form';
 
-
-
 @Component({
   selector: 'app-shipment-list',
   imports: [
@@ -38,16 +36,16 @@ export class ShipmentList {
 
   private dialog = inject(MatDialog);
 
-openCreate() {
+  openCreate() {
     this.dialog
-    .open(ShipmentForm, { width: '480px' })
-    .afterClosed()
-    .subscribe((created) => {
-      if (created) {
-        this.shipments.reload();
-      }
-    });
-}
+      .open(ShipmentForm, { width: '480px' })
+      .afterClosed()
+      .subscribe((created) => {
+        if (created) {
+          this.shipments.reload();
+        }
+      });
+  }
 
   status = signal<ShipmentStatus | null>(null);
   page = signal(0);

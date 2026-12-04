@@ -33,26 +33,26 @@ export class ShipmentForm {
     destinationAddress: ['', [Validators.required, Validators.maxLength(500)]],
   });
 
-submit() {
-  if (this.form.invalid) {
-    this.form.markAllAsTouched();
-    return;
-  }
-  this.saving.set(true);
-  this.error.set(null);
-  this.api.create(this.form.getRawValue()).subscribe({
-    next: (shipment) => this.dialogRef.close(shipment),
-    error: (response: HttpErrorResponse) => {
-      this.saving.set(false);
-      const fieldErrors = response.status === 400 ? response.error?.errors : null;
-      if (fieldErrors) {
-        for (const [field, message] of Object.entries(fieldErrors)) {
-          this.form.get(field)?.setErrors({ server: message });
+  submit() {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    this.saving.set(true);
+    this.error.set(null);
+    this.api.create(this.form.getRawValue()).subscribe({
+      next: (shipment) => this.dialogRef.close(shipment),
+      error: (response: HttpErrorResponse) => {
+        this.saving.set(false);
+        const fieldErrors = response.status === 400 ? response.error?.errors : null;
+        if (fieldErrors) {
+          for (const [field, message] of Object.entries(fieldErrors)) {
+            this.form.get(field)?.setErrors({ server: message });
+          }
+        } else {
+          this.error.set('Shipment could not be created. Try again.');
         }
-      } else {
-        this.error.set('Shipment could not be created. Try again.');
-      }
-    },
-  });
-}
+      },
+    });
+  }
 }

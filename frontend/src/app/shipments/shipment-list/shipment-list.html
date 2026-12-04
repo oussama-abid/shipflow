@@ -15,7 +15,7 @@
 
 @if (shipments.isLoading() && !shipments.hasValue()) {
   <mat-spinner diameter="40" />
-}  @else if (shipments.error()) {
+} @else if (shipments.error()) {
   <p>Shipments could not be loaded.</p>
   <button mat-button (click)="shipments.reload()">Try again</button>
 } @else if (shipments.value()?.content?.length === 0) {
