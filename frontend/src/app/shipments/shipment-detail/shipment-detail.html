@@ -45,7 +45,6 @@
   <section>
     <div class="section-header">
       <h2>Timeline</h2>
-      <button mat-button (click)="timeline.reload()">Refresh</button>
     </div>
 
     @if (timeline.isLoading() && !timeline.hasValue()) {
@@ -54,23 +53,22 @@
       <p>The timeline could not be loaded.</p>
     } @else {
       <ol class="timeline">
-        <li>
-          <app-status-badge [status]="'CREATED'" />
-          <span>{{ s.createdAt | date: 'short' }}</span>
-        </li>
         @for (entry of timelineEntries(); track $index) {
           <li>
             <app-status-badge [status]="entry.newStatus" />
             <span>{{ entry.occurredAt | date: 'short' }}</span>
           </li>
         }
+        <li>
+          <app-status-badge [status]="'CREATED'" />
+          <span>{{ s.createdAt | date: 'short' }}</span>
+        </li>
       </ol>
     }
   </section>
   <section>
     <div class="section-header">
       <h2>Notifications</h2>
-      <button mat-button (click)="notifications.reload()">Refresh</button>
     </div>
 
     @if (notifications.isLoading() && !notifications.hasValue()) {
@@ -81,7 +79,7 @@
       <p class="empty">No notifications sent yet.</p>
     } @else {
       <ul class="notifications">
-        @for (n of notifications.value(); track $index) {
+        @for (n of latestNotifications(); track $index) {
           <li>
             <span>{{ n.message }}</span>
             <span class="time">{{ n.sentAt | date: 'short' }}</span>

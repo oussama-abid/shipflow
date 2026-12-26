@@ -22,3 +22,27 @@
   margin: 0 auto;
   padding: 32px 16px;
 }
+
+.live {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: #c9d1db;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #8a96a3;
+}
+
+.live.connected .dot {
+  background: #3fb950;
+}
+
+.live.reconnecting .dot {
+  background: #d29922;
+}

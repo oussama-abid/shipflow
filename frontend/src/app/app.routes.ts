@@ -13,7 +13,7 @@ export const routes: Routes = [
       import('./shipments/shipment-detail/shipment-detail').then((m) => m.ShipmentDetail),
   },
   {
-  path: 'events',
-  loadComponent: () => import('./events/live-feed/live-feed').then((m) => m.LiveFeed),
-},
+    path: 'events',
+    loadComponent: () => import('./events/live-feed/live-feed').then((m) => m.LiveFeed),
+  },
 ];

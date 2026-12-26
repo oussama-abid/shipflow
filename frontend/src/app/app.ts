@@ -11,9 +11,9 @@ import { LiveEvents } from './events/live-events';
   templateUrl: './app.html',
 })
 export class App {
-  private liveEvents = inject(LiveEvents);
+  live = inject(LiveEvents);
 
-constructor() {
-  this.liveEvents.connect();
-}
+  constructor() {
+    this.live.connect();
+  }
 }
