@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { ShipmentApi } from '../shipment-api';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { StatusBadge } from '../../shared/status-badge/status-badge';
@@ -10,6 +10,7 @@ import { Shipment, ShipmentStatus, statusLabel } from '../shipment.model';
 import { isNotFound } from '../../core/http-errors';
 import { TrackingApi } from '../../tracking/tracking-api';
 import { NotificationApi } from '../../notifications/notification-api';
+import { LiveEvents } from '../../events/live-events';
 
 @Component({
   imports: [MatProgressSpinnerModule, StatusBadge, DatePipe, RouterLink, MatButtonModule],
@@ -22,16 +23,23 @@ export class ShipmentDetail {
   private trackingApi = inject(TrackingApi);
   private notificationApi = inject(NotificationApi);
 
+  private live = inject(LiveEvents);
+  private lastSeen = this.live.events()[0]?.sequence ?? 0;
+
   trackingNumber = input.required<string>();
   shipment = this.api.get(this.trackingNumber);
 
   timeline = this.trackingApi.timeline(this.trackingNumber);
   noTimeline = computed(() => isNotFound(this.timeline.error()));
   timelineEntries = computed(() =>
-    this.timeline.hasValue() ? this.timeline.value().timeline : [],
+    this.timeline.hasValue() ? [...this.timeline.value().timeline].reverse() : [],
   );
 
   notifications = this.notificationApi.forShipment(this.trackingNumber);
+
+  latestNotifications = computed(() =>
+    this.notifications.hasValue() ? [...this.notifications.value()].reverse() : [],
+  );
 
   notFound = computed(() => isNotFound(this.shipment.error()));
 
@@ -58,6 +66,23 @@ export class ShipmentDetail {
           this.message.set('The status could not be changed. Try again.');
         }
       },
+    });
+  }
+
+  constructor() {
+    effect(() => {
+      const latest = this.live.events()[0];
+      if (!latest || latest.sequence <= this.lastSeen) {
+        return;
+      }
+      this.lastSeen = latest.sequence;
+      untracked(() => {
+        if (latest.trackingNumber === this.trackingNumber()) {
+          this.shipment.reload();
+          this.timeline.reload();
+          setTimeout(() => this.notifications.reload(), 1000);
+        }
+      });
     });
   }
 }

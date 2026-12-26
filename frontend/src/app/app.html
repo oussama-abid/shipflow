@@ -2,7 +2,18 @@
   <span class="brand">ShipFlow</span>
   <nav>
     <a mat-button routerLink="/shipments" routerLinkActive="active">Shipments</a>
+    <a mat-button routerLink="/events" routerLinkActive="active">Live events</a>
   </nav>
+  <span class="live" [class]="'live ' + live.state()" [title]="live.state()">
+    <span class="dot"></span>
+    {{
+      live.state() === 'connected'
+        ? 'Live'
+        : live.state() === 'connecting'
+          ? 'Connecting…'
+          : 'Reconnecting…'
+    }}</span
+  >
 </mat-toolbar>
 
 <main class="content">

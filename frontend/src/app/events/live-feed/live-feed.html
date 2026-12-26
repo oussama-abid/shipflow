@@ -1,0 +1,17 @@
+<h1>Live events</h1>
+
+@if (live.events().length === 0) {
+  <p class="empty">Waiting for events. Change a shipment status to see it here.</p>
+} @else {
+  <ul class="feed">
+    @for (e of live.events(); track e.sequence) {
+      <li>
+        <span class="time">{{ e.occurredAt | date: 'mediumTime' }}</span>
+        <a class="mono" [routerLink]="['/shipments', e.trackingNumber]">{{ e.trackingNumber }}</a>
+        <app-status-badge [status]="e.oldStatus" />
+        <span>→</span>
+        <app-status-badge [status]="e.newStatus" />
+      </li>
+    }
+  </ul>
+}
